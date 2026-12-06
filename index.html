@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="description" content="零廣告、打開秒抽的台灣日常美食極簡決策工具。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>現在吃什麼｜極簡美食決策</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-512.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>現在吃什麼</h1>
+          <p class="subtitle">零廣告極簡決策</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="切換音效" title="切換音效">🔊</button>
+        <button id="listBtn" class="icon-btn" type="button" aria-label="候選清單與冷卻" title="候選清單與冷卻">📋</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Machine Card -->
+      <section class="card machine-card">
+        <div class="machine-header">
+          <div class="mode-switch" role="tablist" aria-label="抽籤模式">
+            <button id="modeWheelBtn" class="mode-btn active" type="button" role="tab" aria-selected="true">🎡 轉盤</button>
+            <button id="modeSlotBtn" class="mode-btn" type="button" role="tab" aria-selected="false">🎰 老虎機</button>
+          </div>
+          <div class="pool-status">
+            <span class="status-pill">符合 <strong id="matchCount">0</strong> 項</span>
+            <span id="cooldownBadge" class="status-pill muted hidden">冷卻 <strong>0</strong></span>
+          </div>
+        </div>
+
+        <p id="modeNotice" class="mode-notice hidden">
+          候選超過 12 項，為保持畫面清晰已自動切換為老虎機
+        </p>
+
+        <!-- Stage: Wheel -->
+        <div id="stageWheel" class="stage wheel-stage">
+          <div id="wheelPointer" class="wheel-pointer" aria-hidden="true">▼</div>
+          <canvas id="wheelCanvas" width="320" height="320" aria-label="美食命運轉盤"></canvas>
+          <div class="wheel-hub" aria-hidden="true">吃</div>
+        </div>
+
+        <!-- Stage: Slot Machine -->
+        <div id="stageSlot" class="stage slot-stage hidden">
+          <div class="slot-window">
+            <div class="slot-highlight" aria-hidden="true"></div>
+            <div id="slotTrack" class="slot-track"></div>
+          </div>
+        </div>
+
+        <!-- Stage: Empty Fallback -->
+        <div id="stageEmpty" class="stage empty-stage hidden">
+          <div class="empty-icon">🍽️</div>
+          <p id="emptyMsg" class="empty-msg">條件太嚴格了，沒有符合的餐點</p>
+          <div class="empty-actions">
+            <button id="ignoreCooldownBtn" class="btn-secondary hidden" type="button">🧊 暫時忽略冷卻</button>
+            <button id="resetFiltersEmptyBtn" class="btn-secondary" type="button">↺ 重置所有篩選</button>
+          </div>
+        </div>
+
+        <!-- Main Trigger -->
+        <button id="spinBtn" class="spin-btn" type="button">
+          <span class="spin-btn-text">幫我決定！</span>
+        </button>
+      </section>
+
+      <!-- Result Card -->
+      <section id="resultCard" class="card result-card hidden" aria-live="polite">
+        <div class="result-meta">
+          <span id="resultCategory" class="meta-badge"></span>
+          <span id="resultBudget" class="meta-badge accent"></span>
+        </div>
+        <h2 id="resultName" class="result-name"></h2>
+        <p id="resultTags" class="result-tags"></p>
+
+        <div class="action-grid">
+          <a id="btnMaps" class="action-link maps" href="#" target="_blank" rel="noopener noreferrer">📍 Maps 搜附近</a>
+          <a id="btnPanda" class="action-link panda" href="#" target="_blank" rel="noopener noreferrer">🐼 foodpanda</a>
+          <a id="btnUber" class="action-link uber" href="#" target="_blank" rel="noopener noreferrer">🛵 Uber Eats</a>
+          <button id="btnCopy" class="action-link copy" type="button">📋 複製名稱</button>
+        </div>
+
+        <div class="result-footer">
+          <button id="btnConfirmEat" class="btn-confirm" type="button">✅ 就吃這個（冷卻 48h）</button>
+          <button id="btnReroll" class="btn-ghost" type="button">🔄 換一個</button>
+        </div>
+      </section>
+
+      <!-- Filters Card -->
+      <section class="card filter-card">
+        <div class="filter-header">
+          <button id="filterToggleBtn" class="filter-toggle" type="button" aria-expanded="true">
+            <span>條件與避雷篩選</span>
+            <span id="activeFilterCount" class="filter-count hidden">0</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <button id="resetFiltersBtn" class="text-btn" type="button">重置</button>
+        </div>
+
+        <div id="filterPanel" class="filter-panel">
+          <div class="filter-group">
+            <label class="group-label">用餐時段（已自動預選，再點取消）</label>
+            <div id="filterTime" class="chip-row"></div>
+          </div>
+
+          <div class="filter-group">
+            <label class="group-label">預算區間</label>
+            <div id="filterBudget" class="chip-row"></div>
+          </div>
+
+          <div class="filter-group">
+            <label class="group-label">用餐人數</label>
+            <div id="filterPeople" class="chip-row"></div>
+          </div>
+
+          <div class="filter-group">
+            <label class="group-label">避雷排除（勾選＝不要出現）</label>
+            <div id="filterExclude" class="chip-row"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>維護：綠茶地瓜 · <span id="footerEmail"></span></p>
+      <p class="footer-note">資料僅儲存於本機瀏覽器，純淨無追蹤無廣告</p>
+    </footer>
+  </div>
+
+  <!-- Lightweight List & Cooldown Drawer/Modal -->
+  <div id="listModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modalTitle">候選清單與冷卻管理</h3>
+        <button id="closeModalBtn" class="icon-btn small" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <form id="addCustomForm" class="quick-add">
+        <input id="customNameInput" type="text" maxlength="24" placeholder="新增私房愛店（例如：巷口乾麵）" required />
+        <button type="submit" class="btn-add">加入</button>
+      </form>
+
+      <div class="modal-toolbar">
+        <span class="modal-hint">點擊可隱藏／恢復，或解除 48h 冷卻</span>
+        <button id="clearAllCooldownBtn" class="text-btn" type="button">全部解凍</button>
+      </div>
+
+      <ul id="candidateList" class="candidate-list"></ul>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
