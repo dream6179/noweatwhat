@@ -1,18 +1,33 @@
 {
+  "id": "/",
   "name": "現在吃什麼｜極簡美食決策",
   "short_name": "現在吃什麼",
   "description": "零廣告、打開秒抽的台灣日常美食決策工具",
-  "start_url": "./index.html",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0d0f14",
   "theme_color": "#0d0f14",
   "lang": "zh-Hant",
   "icons": [
     {
-      "src": "assets/icon-512.png",
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
